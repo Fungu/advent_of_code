@@ -14,66 +14,99 @@ Console.WriteLine($"Part 2: {part2}");
 
 (int, int) Solve(string input)
 {
-    int part1 = 0;
-    int part2 = 0;
-
-    List<string> buttons = input.Split(' ').Select(s => s[1..^1]).ToList();
-    part1 = FindReachableNumbers(buttons, 3, null).Sum();
-
-    part2 = FindReachableNumbers(buttons, null, 9999).Sum();
+    var buttons = input.Split(' ').Select(a => new Button(a[1..^1])).ToList();
+    
+    int part1 = FindSumOfReachableNumbers(buttons, 3, null);
+    int part2 = FindSumOfReachableNumbers(buttons, null, 9999);
 
     return (part1, part2);
 }
 
-List<int> FindReachableNumbers(List<string> buttons, int? maxPresses, int? maxValue)
+int FindSumOfReachableNumbers(List<Button> buttons, int? maxPresses, int? maxValue)
 {
-    HashSet<int> ret = [];
-    Queue<(int, int)> openSet = new([(0, 0)]);
-    while (openSet.Count > 0)
+    int ret = 0;
+    HashSet<int> closedSet = [];
+    Queue<(int, int)> openQueue = new([(0, 0)]);
+    while (openQueue.Count > 0)
     {
-        (int value, int presses) = openSet.Dequeue();
+        (int value, int presses) = openQueue.Dequeue();
         
-        if (ret.Contains(value)) continue;
+        if (closedSet.Contains(value)) continue;
         if (maxPresses != null && presses > maxPresses) continue;
         if (maxValue != null && value > maxValue) continue;
         
-        ret.Add(value);
+        closedSet.Add(value);
+        ret += value;
         foreach (var button in buttons)
         {
-            int nextValue = PressButton(value, button);
-            openSet.Enqueue((nextValue, presses + 1));
+            int nextValue = button.PressButton(value);
+            openQueue.Enqueue((nextValue, presses + 1));
         }
     }
 
-    return ret.ToList();
+    return ret;
 }
 
-int PressButton(int value, string button)
+class Button
 {
-    if (button.Equals("bksp"))
+    enum ButtonFunction
     {
-        return (int)Math.Floor((double)value / 10);
+        Bksp,
+        Oct,
+        Replace,
+        Divide,
+        Multiply,
+        Append
     }
-    else if (button.Equals("oct"))
+    
+    readonly ButtonFunction function;
+    readonly int[] arguments;
+
+    public Button(string buttonString)
     {
-        return int.Parse(Convert.ToString(value, 8));
+        if (buttonString.Equals("bksp"))
+        {
+            function = ButtonFunction.Bksp;
+            arguments = [];
+        }
+        else if (buttonString.Equals("oct"))
+        {
+            function = ButtonFunction.Oct;
+            arguments = [];
+        }
+        else if (buttonString.Contains("->"))
+        {
+            function = ButtonFunction.Replace;
+            arguments = buttonString.Split("->").Select(s => int.Parse(s)).ToArray();;
+        }
+        else if (buttonString[0] == '/')
+        {
+            function = ButtonFunction.Divide;
+            arguments = [int.Parse(buttonString[1..])];
+        }
+        else if (buttonString[0] == '*')
+        {
+            function = ButtonFunction.Multiply;
+            arguments = [int.Parse(buttonString[1..])];
+        }
+        else
+        {
+            function = ButtonFunction.Append;
+            arguments = [int.Parse(buttonString)];
+        }
     }
-    else if (button.Contains("->"))
+
+    public int PressButton(int value)
     {
-        string[] arguments = button.Split("->");
-        string valueString = value.ToString().Replace(arguments[0], arguments[1]);
-        return int.Parse(valueString);
-    }
-    else if (button[0] == '/')
-    {
-        return (int)Math.Floor((double)value / int.Parse(button[1..]));
-    }
-    else if (button[0] == '*')
-    {
-        return value * int.Parse(button[1..]);
-    }
-    else
-    {
-        return value * 10 + int.Parse(button);
+        return function switch
+        {
+            ButtonFunction.Bksp => (int)Math.Floor((double)value / 10),
+            ButtonFunction.Oct => int.Parse(Convert.ToString(value, 8)),
+            ButtonFunction.Replace => int.Parse(value.ToString().Replace(arguments[0].ToString(), arguments[1].ToString())),
+            ButtonFunction.Divide => (int)Math.Floor((double)value / arguments[0]),
+            ButtonFunction.Multiply => value * arguments[0],
+            ButtonFunction.Append => value * 10 + arguments[0],
+            _ => throw new Exception($"Unknown button function: {function}"),
+        };
     }
 }
