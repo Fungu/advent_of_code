@@ -17,7 +17,7 @@ Console.WriteLine($"Part 2: {part2}");
     var links = ConstructLinks(lines);
 
     var width = (int)Math.Sqrt(links.Count);
-    Debug.Assert(width * width == links.Count, "The grid must be square");
+    Debug.Assert(width * width == links.Count, "The grid must be a square");
 
     var grid = ConstructGrid(links, width);
     int part1 = grid[width / 2, width / 2];
@@ -29,20 +29,22 @@ Console.WriteLine($"Part 2: {part2}");
     (int x, int y) actual2 = FindCoordinateForId(grid, width, 2);
     (int x, int y) actual2026 = FindCoordinateForId(grid, width, 2026);
     
+    // Check if x and y axis should be flipped
     if (Math.Abs(target1.x - target2.x) != Math.Abs(actual1.x - actual2.x))
     {
-        Debug.Assert(Math.Abs(target1.x - target2.x) != Math.Abs(actual1.x - actual2.x), "Light with ID 1 and ID 2 can not be diagonal to each other.");
         actual1 = (actual1.y, actual1.x);
         actual2 = (actual2.y, actual2.x);
         actual2026 = (actual2026.y, actual2026.x);
     }
 
+    // Check if x axis should be mirrored
     if (target1.x - target2.x != actual1.x - actual2.x)
     {
         actual1.x = width - actual1.x - 1;
         actual2.x = width - actual2.x - 1;
         actual2026.x = width - actual2026.x - 1;
     }
+    // Check if y axis should be mirrored
     if (target1.y - target2.y != actual1.y - actual2.y)
     {
         actual1.y = width - actual1.y - 1;
