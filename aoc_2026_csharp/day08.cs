@@ -1,7 +1,6 @@
 #:package System.Diagnostics.*;
 
 using System.Diagnostics;
-using System.Text.RegularExpressions;
 
 
 string[] input = File.ReadAllLines("C:/Dropbox/advent_of_code/2026/day08.txt");
